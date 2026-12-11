@@ -1,0 +1,17 @@
+[Unit]
+Description=Init WiFi AP (rfkill + static IP)
+After=multi-user.target
+After=hostapd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/rfkill unblock wifi
+ExecStart=/bin/ip addr flush dev wlan0
+ExecStart=/bin/ip addr add 192.168.4.1/24 dev wlan0
+ExecStart=/bin/ip link set wlan0 up
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+
+
