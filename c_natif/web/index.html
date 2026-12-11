@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Station meteo - temps reel</title>
+
+  <link rel="stylesheet" href="/style.css">
+
+  <style>
+    .card.gnss-card { grid-column: span 2; }
+
+    .card.gnss-card p {
+      margin: 0.4rem 0;
+    }
+
+    .card.gnss-card strong {
+      display: inline-block;
+      min-width: 140px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Station meteo</h1>
+    <nav>
+      <a href="/">Temps reel</a>
+      <a href="/history">Historique</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="grid">
+
+      <div class="card">
+        <h2>Temperature</h2>
+        <p class="big" id="temp">--</p>
+        <p class="unit">&deg;C</p>
+      </div>
+
+      <div class="card">
+        <h2>Humidite</h2>
+        <p class="big" id="hum">--</p>
+        <p class="unit">%</p>
+      </div>
+
+      <div class="card">
+        <h2>Vent</h2>
+        <p class="big" id="wind">--</p>
+        <p class="unit">km/h</p>
+        <p>Direction : <span id="winddir">--</span>&deg;</p>
+      </div>
+
+      <div class="card">
+        <h2>Pluie cumul</h2>
+        <p class="big" id="rain">--</p>
+        <p class="unit">mm</p>
+        <p>Taux : <span id="rate">--</span> mm/h</p>
+      </div>
+
+      <!-- GNSS CARD MODIFIÉE -->
+      <div class="card gnss-card">
+        <h2>Position GNSS</h2>
+
+        <p><strong>Date UTC :</strong> <span id="gnss-date">--</span></p>
+        <p><strong>Heure UTC :</strong> <span id="gnss-time">--</span></p>
+
+        <p><strong>Latitude :</strong> <span id="gnss-lat">--</span></p>
+        <p><strong>Longitude :</strong> <span id="gnss-lon">--</span></p>
+
+        <p>
+          <strong>Vitesse :</strong>
+          <span id="gnss-speed-knots">--</span> nœuds
+          = <span id="gnss-speed-kmh">--</span> km/h
+        </p>
+
+        <p><strong>Altitude :</strong> <span id="gnss-alt">--</span> m</p>
+
+        <p><strong>Satellites :</strong> <span id="gnss-sats">--</span></p>
+
+        <p><strong>Précision HDOP :</strong> <span id="gnss-hdop">--</span></p>
+      </div>
+
+    </section>
+
+    <p class="muted">Rafraichi toutes les 2 s.</p>
+  </main>
+
+  <footer>
+    Raspberry Pi 3 B+ &middot; C &middot; libmicrohttpd
+  </footer>
+
+  <script>
+  function fmt(v, n) {
+    if (v === null || v === undefined) return "--";
+    return Number(v).toFixed(n);
+  }
+
+  function pad2(v) {
+    if (v === null || v === undefined) return "--";
+    return String(v).padStart(2, "0");
+  }
+
+  function refresh() {
+    fetch("/api/current")
+      .then(r => r.json())
+      .then(d => {
+
+        document.getElementById("temp").textContent =
+          fmt(d.temperature_c, 1);
+
+        document.getElementById("hum").textContent =
+          fmt(d.humidity_pct, 0);
+
+        document.getElementById("wind").textContent =
+          fmt(d.wind_speed_kmh, 1);
+
+        document.getElementById("winddir").textContent =
+          fmt(d.wind_direction_deg, 0);
+
+        document.getElementById("rain").textContent =
+          fmt(d.rain_mm_total, 2);
+
+        document.getElementById("rate").textContent =
+          fmt(d.rain_rate_mmh, 2);
+
+        // GNSS
+        document.getElementById("gnss-date").textContent =
+          d.date_utc_fmt || "--";
+
+        document.getElementById("gnss-time").textContent =
+          d.time_utc_fmt || "--";
+
+        document.getElementById("gnss-lat").textContent =
+          (d.latitude !== null && d.latitude !== undefined)
+            ? fmt(d.latitude, 6) + "°"
+            : "--";
+
+        document.getElementById("gnss-lon").textContent =
+          (d.longitude !== null && d.longitude !== undefined)
+            ? fmt(d.longitude, 6) + "°"
+            : "--";
+
+        document.getElementById("gnss-speed-knots").textContent =
+          fmt(d.gnss_speed_knots, 3);
+
+        document.getElementById("gnss-speed-kmh").textContent =
+          fmt(d.gnss_speed_kmh, 3);
+
+        document.getElementById("gnss-alt").textContent =
+          (d.altitude_m !== null && d.altitude_m !== undefined)
+            ? fmt(d.altitude_m, 1)
+            : "--";
+
+        document.getElementById("gnss-sats").textContent =
+          pad2(d.num_satellites);
+
+        document.getElementById("gnss-hdop").textContent =
+          (d.hdop !== null && d.hdop !== undefined && d.hdop > 0)
+            ? `${fmt(d.hdop, 2)} (${d.hdop_quality || "?"})`
+            : "--";
+      })
+      .catch(() => {});
+  }
+
+  refresh();
+  setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
