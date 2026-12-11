@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Temps reel - Station Meteo{% endblock %}
+{% block content %}
+<section class="grid">
+  <div class="card"><h2>Température</h2><p class="big" id="temp">--</p><p class="unit">&deg;C</p></div>
+  <div class="card"><h2>Humidité</h2><p class="big" id="hum">--</p><p class="unit">%</p></div>
+  <div class="card"><h2>Vent</h2><p class="big" id="wind">--</p><p class="unit">km/h</p>
+    <p>Direction : <span id="winddir">--</span>&deg;</p></div>
+  <div class="card"><h2>Pluie (cumul)</h2><p class="big" id="rain">--</p><p class="unit">mm</p>
+    <p>Taux : <span id="rate">--</span> mm/h</p></div>
+
+  <div class="card gnss"><h2>Position GNSS</h2>
+    <pre id="gnss-block">
+======================================
+           POSITION GNSS
+======================================
+Date UTC        : --
+Heure UTC       : --
+
+Latitude        : --
+Longitude       : --
+
+Vitesse         : -- nœuds
+Vitesse         : -- km/h
+
+Altitude        : -- m
+Satellites      : --
+Précision HDOP  : --
+======================================
+    </pre>
+  </div>
+</section>
+<p class="muted">Rafraichi toutes les 2 s.</p>
+
+<style>
+.card.gnss { grid-column: span 2; }
+.card.gnss pre {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  background: #f8f9fa;
+  padding: 0.8rem;
+  border-radius: 4px;
+  white-space: pre;
+  overflow-x: auto;
+  color: #2c3e50;
+  margin: 0;
+}
+</style>
+
+<script>
+function fmt(v, n) {
+  if (v === null || v === undefined) return "--";
+  return Number(v).toFixed(n);
+}
+function pad2(v) {
+  if (v === null || v === undefined) return "--";
+  return String(v).padStart(2, "0");
+}
+
+function buildGnssBlock(d) {
+  const lat   = (d.latitude  !== null && d.latitude  !== undefined)
+                ? fmt(d.latitude, 6)  + "°" : "Inconnue";
+  const lon   = (d.longitude !== null && d.longitude !== undefined)
+                ? fmt(d.longitude, 6) + "°" : "Inconnue";
+  const alt   = (d.altitude_m !== null && d.altitude_m !== undefined)
+                ? fmt(d.altitude_m, 1) + " m" : "Inconnue";
+  const knots = fmt(d.gnss_speed_knots, 3);
+  const kmh   = fmt(d.gnss_speed_kmh,   3);
+  const hdop  = (d.hdop !== null && d.hdop !== undefined)
+                ? `${fmt(d.hdop, 2)} (${d.hdop_quality || "?"})`
+                : "Inconnue";
+
+  return [
+    "======================================",
+    "           POSITION GNSS",
+    "======================================",
+    `Date UTC        : ${d.date_utc || "Inconnue"}`,
+    `Heure UTC       : ${d.time_utc || "Inconnue"}`,
+    "",
+    `Latitude        : ${lat}`,
+    `Longitude       : ${lon}`,
+    "",
+    `Vitesse         : ${knots} nœuds`,
+    `Vitesse         : ${kmh} km/h`,
+    "",
+    `Altitude        : ${alt}`,
+    `Satellites      : ${pad2(d.num_satellites)}`,
+    `Précision HDOP  : ${hdop}`,
+    "======================================"
+  ].join("\n");
+}
+
+function refresh() {
+  fetch("/api/current").then(r => r.json()).then(d => {
+    document.getElementById("temp").textContent    = fmt(d.temperature_c, 1);
+    document.getElementById("hum").textContent     = fmt(d.humidity_pct, 0);
+    document.getElementById("wind").textContent    = fmt(d.wind_speed_kmh, 1);
+    document.getElementById("winddir").textContent = fmt(d.wind_direction_deg, 0);
+    document.getElementById("rain").textContent    = fmt(d.rain_mm_total, 2);
+    document.getElementById("rate").textContent    = fmt(d.rain_rate_mmh, 2);
+    document.getElementById("gnss-block").textContent = buildGnssBlock(d);
+  }).catch(() => {});
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+{% endblock %}
